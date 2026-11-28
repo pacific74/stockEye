@@ -43,14 +43,11 @@ class Notifier:
                               json={"chat_id": self.tg_chat, "text": text, "parse_mode": "Markdown"})
             except Exception as e:  # noqa: BLE001
                 log.warning("텔레그램 전송 실패: %s", e)
-        if self.ntfy:
+        if self.ntfy:   # 거절(429 등)을 놓치지 않도록 재시도·로그가 있는 send_topic 으로 (2026-11-12: 아침 알림이 조용히 사라진 사례)
             try:
-                headers = {"Title": title.encode("utf-8"), "Priority": {"high": "4", "urgent": "5"}.get(priority, "3")}
-                if url:
-                    headers["Click"] = url
-                if markdown:
-                    headers["Markdown"] = "yes"
-                requests.post(f"{self.ntfy_server}/{self.ntfy}", data=body.encode("utf-8"), headers=headers, timeout=10)
+                ok = self.send_topic(self.ntfy, title, body, priority=priority, url=url, markdown=markdown)
+                if not ok:
+                    log.warning("관리자 ntfy 알림 전송 실패 — 위 거절 코드를 확인하세요")
             except Exception as e:  # noqa: BLE001
                 log.warning("ntfy 전송 실패: %s", e)
 
